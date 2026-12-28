@@ -51,21 +51,20 @@ h1 i,#finish i{display:block;color:var(--pink);font-size:1.09em;letter-spacing:-
 #lyrics::-webkit-scrollbar{display:none}
 #lyrics::before,#lyrics::after{content:"";display:block;height:33.333333%}
 #lyrics::before{content:"♡";color:#e998a4;display:flex;align-items:center;justify-content:center;font:italic calc(var(--u)*8)/1 Letter,serif;background:linear-gradient(to right,transparent,#e998a477 32%,transparent 33% 67%,#e998a477 68%,transparent) center 52%/min(44%,180px) 1px no-repeat}
-.verse{height:33.333333%;width:100%;scroll-snap-align:center;display:flex;align-items:center;justify-content:center;flex-direction:column;color:rgba(243,173,177,.78);overflow:hidden;contain:layout paint;cursor:pointer}
-.verse strong{font:italic calc(5.55*var(--u))/1 Letter,serif;display:block}
-.verse p{max-width:min(88%,calc(93*var(--u)));font:calc(4.15*var(--u))/1.32 Notes,sans-serif;text-wrap:balance;margin-top:calc(1.5*var(--u))}
-.verse.active{color:#f3adb1;cursor:default}
-.verse.active strong{font-size:calc(var(--u)*8.3);color:var(--pink)}
-.verse.active p{font:calc(7.45*var(--u))/1.05 Letter,serif;color:#fff0df}
-.verse.active.long p{font-size:calc(var(--u)*6.15)}
-.verse.active[data-i="1"] p{font-size:calc(var(--u)*7.3);max-width:min(87%,calc(86*var(--u)))}
+/* Каждая причина набрана один раз. Изменение масштаба не меняет переносы строк. */
+.verse{height:33.333333%;width:100%;scroll-snap-align:center;display:flex;align-items:center;justify-content:center;overflow:hidden;contain:layout paint;cursor:pointer}
+.verse .line{width:100%;display:flex;flex-direction:column;align-items:center;transform:scale(.77);transform-origin:50% 50%;color:#ecabb4bb}
+.verse strong{font:italic calc(8.3*var(--u))/1 Letter,serif;display:block}
+.verse p{max-width:min(88%,calc(93*var(--u)));text-wrap:balance;margin-top:calc(1.5*var(--u));font:calc(7.45*var(--u))/1.05 Letter,serif}
+.verse.long p{font-size:calc(var(--u)*6.15)}
+.verse[data-i="1"] p{font-size:calc(var(--u)*7.3);max-width:min(87%,calc(86*var(--u)))}
 @supports (height:1cqh){
  .verse{container-type:size}
- .verse.active p,.verse.active.long p{font-size:min(calc(var(--u)*7.45),20.6cqh)}
- .verse.active strong{font-size:min(calc(var(--u)*8.3),24cqh)}
- .verse.active.long p{font-size:min(calc(var(--u)*6.35),19.3cqh)}
- .verse.active.extra p{font-size:min(calc(var(--u)*6.1),17.5cqh)}
- .verse.active[data-i="1"] p{font-size:min(calc(var(--u)*7.3),20.6cqh)}
+ .verse p{font-size:min(calc(var(--u)*7.45),20.6cqh)}
+ .verse strong{font-size:min(calc(var(--u)*8.3),24cqh)}
+ .verse.long p{font-size:min(calc(var(--u)*6.35),19.3cqh)}
+ .verse.extra p{font-size:min(calc(var(--u)*6.1),17.5cqh)}
+ .verse[data-i="1"] p{font-size:min(calc(var(--u)*7.3),20.6cqh)}
 }
 
 #jump{position:absolute;left:50%;transform:translate(-50%,-50%);width:88px;height:44px;top:40%;border-radius:40px;pointer-events:none}
@@ -97,8 +96,7 @@ h1 i,#finish i{display:block;color:var(--pink);font-size:1.09em;letter-spacing:-
 #sky{--u:.53dvh}#book{grid-template-rows:20% 51% 29%}
 #book h2{font-size:6.35vh}#book h2 span{display:inline;font-size:inherit}
 #vinyl{width:46vh}
-.verse p,.verse.active p,.verse.active.long p,.verse.active.extra p,.verse.active[data-i="1"] p{max-width:78%;font-size:4.25vh}
-.verse:not(.active) p{font-size:3.6vh}
+.verse p,.verse.long p,.verse.extra p,.verse[data-i="1"] p{max-width:78%;font-size:4.25vh}
 #yes[data-moved]{font-size:14px}
 }
 @media(prefers-reduced-motion:reduce){
@@ -1285,34 +1283,103 @@ function build(){
   v.className='verse'+(msg.length>59&&i!==1?' long extra':msg.length>46?' long':'');
   v.dataset.i=i;
   num.textContent=i===words.length?'♡':String(i+1).padStart(2,'0');
-  p.textContent=msg.replace(/, и мы /g,", и\u00a0мы ");v.append(num,p);wrap.append(v);
+  p.textContent=msg.replace(/, и мы /g,", и\u00a0мы "); 
+  const line=document.createElement('div');
+  line.className='line';line.append(num,p);v.append(line);wrap.append(v);
  }
  lyrics.append(wrap);
  range.max=words.length;
 }
-// Во время инерционной прокрутки Safari не меняем шрифт и слои текста.
-let settleTimer=0;
-function centered(){
- return step ? Math.max(0,Math.min(words.length,Math.round(lyrics.scrollTop/step))) : current;
+// Координата 0.5 означает, что мы на полпути между первой и второй причинами.
+let held=false,frame=0,oldPos=NaN;
+function position(){
+ return step ? Math.max(0,Math.min(words.length,lyrics.scrollTop/step)) : current;
 }
-function settle(){
- clearTimeout(settleTimer);
+function centered(){return Math.round(position())}
+function ease(t){
+ t=Math.min(1,Math.max(0,t));
+ return t*t*(3-2*t);
+}
+function paintScroll(){
  if(mode!=='book'||!step)return;
- update(centered());
+ const pos=position(),nearest=Math.round(pos);
+ if(pos===oldPos)return;
+ const rows=lyrics.children;
+ if(pos>0.025)$('hint').classList.remove('lit');
+ if(Number.isFinite(oldPos)){
+  const previous=Math.round(oldPos);
+  if(previous!==nearest){
+   rows[previous].removeAttribute('aria-current');
+   // Сбрасываем оформление строк, покинувших область просмотра.
+   for(let j=Math.max(0,previous-2);j<=Math.min(previous+2,words.length);j++){
+    if(Math.abs(j-nearest)<=2)continue;
+    const line=rows[j].firstElementChild;
+    line.removeAttribute('style');
+    line.firstElementChild.removeAttribute('style');
+   }
+  }
+ }
+ if(!Number.isFinite(oldPos)||nearest!==current)rows[nearest].setAttribute('aria-current','true');
+ current=nearest;oldPos=pos;
+ // Меняется только оформление видимых строк. Нет подмены шрифта и второго слоя.
+ for(let j=Math.max(0,nearest-2);j<=Math.min(words.length,nearest+2);j++){
+  const line=rows[j].firstElementChild;
+  const d=Math.abs(pos-j);
+  const focus=1-ease(d);
+  const edge=1-ease((d-1)/.58);
+  const scale=gentle.matches?1:.77+.23*focus-.045*(1-edge);
+  const alpha=((.76+.24*focus)*edge).toFixed(3);
+  line.style.transform='scale('+scale.toFixed(4)+')';
+  line.style.color='rgba('+Math.round(238+17*focus)+','+Math.round(176+64*focus)+','+Math.round(181+42*focus)+','+alpha+')';
+  line.firstElementChild.style.color='rgba(255,180,182,'+alpha+')';
+ }
+ checkEnding(pos);
+}
+function checkEnding(pos){
+ clearTimeout(timer);
+ if(!held&&pos>=words.length-.015&&mode==='book')timer=setTimeout(()=>{
+  if(!held&&position()>=words.length-.015)last();
+ },950);
 }
 function measure(){
- clearTimeout(settleTimer);
  const a=lyrics.children;
  if(!a.length)return;
  step=(a[words.length].getBoundingClientRect().top-a[0].getBoundingClientRect().top)/words.length;
  lyrics.scrollTop=step*current;
+ oldPos=NaN;paintScroll();
+}
+function trackTouch(){
+ frame=0;
+ if(!held||mode!=='book')return;
+ paintScroll();
+ frame=requestAnimationFrame(trackTouch);
+}
+lyrics.addEventListener('touchstart',()=>{
+ held=true;clearTimeout(timer);
+ if(!frame)frame=requestAnimationFrame(trackTouch);
+},{passive:true});
+function release(e){
+ if(e.touches.length)return;
+ held=false;cancelAnimationFrame(frame);frame=0;
+ paintScroll();checkEnding(position());
+}
+lyrics.addEventListener('touchend',release,{passive:true});
+lyrics.addEventListener('touchcancel',release,{passive:true});
+lyrics.addEventListener('scroll',paintScroll,{passive:true});
+function goto(i,smooth=true){
+ i=Math.max(0,Math.min(words.length,i));
+ if(!smooth||gentle.matches){
+  lyrics.scrollTop=i*step;paintScroll();
+ }else{
+  lyrics.scrollTo({top:i*step,behavior:'smooth'});
+ }
 }
 function openBook(){
  clearTimeout(timer);
  play();
  if(!lyrics.childElementCount)build();
  scene('book');sky.scrollTop=0;sky.scrollLeft=0;
- current=0;lyrics.children[0].classList.add('active');
+ current=0;held=false;
  measure();
  if(!wasHinted){
   wasHinted=true;
@@ -1321,38 +1388,11 @@ function openBook(){
 }
 function last(){
  if(current!==words.length||mode!=='book')return;
- clearTimeout(settleTimer);
+ clearTimeout(timer);
  vinyl.classList.remove('on');
  if(gain){gain.gain.setValueAtTime(volume,ctx.currentTime);gain.gain.linearRampToValueAtTime(0,ctx.currentTime+1.1)}
  scene('finish');rain(true);
  setTimeout(()=>{if(mode==='finish')music.pause()},1150);
-}
-function update(i){
- if(current===i)return;
- $('hint').classList.remove('lit');
- lyrics.children[current].classList.remove('active');
- current=i;
- lyrics.children[i].classList.add('active');
- clearTimeout(timer);
- if(i===words.length)timer=setTimeout(last,950);
-}
-lyrics.addEventListener('scroll',()=>{
- if(mode!=='book'||!step)return;
- $('hint').classList.remove('lit');
- clearTimeout(settleTimer);
- settleTimer=setTimeout(settle,140);
-},{passive:true});
-lyrics.addEventListener('scrollend',settle);
-function goto(i,smooth=true){
- i=Math.max(0,Math.min(words.length,i));
- clearTimeout(settleTimer);
- if(!smooth||gentle.matches){
-  lyrics.scrollTop=i*step;
-  update(i);
- }else{
-  lyrics.scrollTo({top:i*step,behavior:'smooth'});
-  settleTimer=setTimeout(settle,160);
- }
 }
 function pick(){
  if(current>=words.length)return;
@@ -1366,7 +1406,7 @@ $('jump').onclick=pick;
 lyrics.onclick=e=>{
  const v=e.target.closest('.verse');if(!v)return;
  const i=Number(v.dataset.i);
- if(i===words.length){update(i);last();return}
+ if(i===words.length){goto(i,false);last();return}
  if(i!==current||centered()!==current)goto(i);
  else if(e.clientY<=v.querySelector('strong').getBoundingClientRect().bottom+8)pick();
  else goto(i+1);
@@ -1377,7 +1417,7 @@ range.oninput=()=>$('number').value=range.value;
 $('go').onclick=()=>{dismiss();goto(Number(range.value)-1,false)};
 $('again').onclick=()=>{
  $('rain').replaceChildren();rain();music.pause();music.currentTime=0;
- lyrics.children[current].classList.remove('active');
+ lyrics.children[current].removeAttribute('aria-current');
  openBook();
 };
 window.addEventListener('keydown',e=>{
