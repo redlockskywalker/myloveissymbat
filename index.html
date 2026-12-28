@@ -32,7 +32,8 @@ background:radial-gradient(ellipse at 42% 39%,#541c2d 0%,#411526 37%,#301121 70%
 #hello{width:100%;transform:translateY(-2%);animation:come 1.15s ease both}
 @keyframes come{from{opacity:0;translate:0 13px}to{opacity:1;translate:0 0}}
 .sketch{width:calc(var(--u)*13);overflow:visible;display:block;margin:0 auto calc(3*var(--u));stroke:var(--pink);stroke-width:2;fill:none;stroke-linecap:round;stroke-linejoin:round}
-.sketch path{stroke-dasharray:210;stroke-dashoffset:210;animation:draw 1.55s .2s ease forwards}
+.sketch path{stroke-dasharray:210;stroke-dashoffset:210;}
+#hello.ready .sketch path{animation:draw 1.65s 1.5s ease-in-out forwards}
 @keyframes draw{to{stroke-dashoffset:0}}
 h1{font-size:calc(18.9*var(--u));line-height:.97;letter-spacing:-.035em}
 h1 i,#finish i{display:block;color:var(--pink);font-size:1.09em;letter-spacing:-.035em}
@@ -46,16 +47,16 @@ h1 i,#finish i{display:block;color:var(--pink);font-size:1.09em;letter-spacing:-
 #book.show{transition-delay:.23s}
 #book h2{align-self:center;font:italic calc(13.45*var(--u))/1 Letter,serif;letter-spacing:-.035em;padding-top:calc(3*var(--u))}
 #book h2 span{display:block;font-size:.75em;line-height:1.14}
-#lyrics{height:100%;overflow-y:auto;overscroll-behavior:contain;scroll-snap-type:y mandatory;scrollbar-width:none;touch-action:pan-y pinch-zoom;position:relative;-webkit-mask-image:linear-gradient(transparent,#000 12%,#000 88%,transparent);mask-image:linear-gradient(transparent,#000 12%,#000 88%,transparent)}
+#lyrics{height:100%;overflow-y:auto;overscroll-behavior:contain;scroll-snap-type:y mandatory;scrollbar-width:none;touch-action:pan-y pinch-zoom;position:relative}
 #lyrics::-webkit-scrollbar{display:none}
 #lyrics::before,#lyrics::after{content:"";display:block;height:33.333333%}
 #lyrics::before{content:"♡";color:#e998a4;display:flex;align-items:center;justify-content:center;font:italic calc(var(--u)*8)/1 Letter,serif;background:linear-gradient(to right,transparent,#e998a477 32%,transparent 33% 67%,#e998a477 68%,transparent) center 52%/min(44%,180px) 1px no-repeat}
-.verse{height:33.333333%;width:100%;scroll-snap-align:center;display:flex;align-items:center;justify-content:center;flex-direction:column;color:#f3adb1;opacity:.78;transition:opacity .28s;cursor:pointer}
-.verse strong{font:italic calc(5.55*var(--u))/1 Letter,serif;display:block;transition:transform .35s}
-.verse p{max-width:min(88%,calc(93*var(--u)));font:calc(4.15*var(--u))/1.32 Notes,sans-serif;text-wrap:balance;margin-top:calc(1.5*var(--u));transition:transform .35s}
-.verse.active{opacity:1;cursor:default}
+.verse{height:33.333333%;width:100%;scroll-snap-align:center;display:flex;align-items:center;justify-content:center;flex-direction:column;color:rgba(243,173,177,.78);overflow:hidden;contain:layout paint;cursor:pointer}
+.verse strong{font:italic calc(5.55*var(--u))/1 Letter,serif;display:block}
+.verse p{max-width:min(88%,calc(93*var(--u)));font:calc(4.15*var(--u))/1.32 Notes,sans-serif;text-wrap:balance;margin-top:calc(1.5*var(--u))}
+.verse.active{color:#f3adb1;cursor:default}
 .verse.active strong{font-size:calc(var(--u)*8.3);color:var(--pink)}
-.verse.active p{font:calc(7.45*var(--u))/1.05 Letter,serif;color:#fff0df;animation:lyric .36s ease}
+.verse.active p{font:calc(7.45*var(--u))/1.05 Letter,serif;color:#fff0df}
 .verse.active.long p{font-size:calc(var(--u)*6.15)}
 .verse.active[data-i="1"] p{font-size:calc(var(--u)*7.3);max-width:min(87%,calc(86*var(--u)))}
 @supports (height:1cqh){
@@ -66,7 +67,7 @@ h1 i,#finish i{display:block;color:var(--pink);font-size:1.09em;letter-spacing:-
  .verse.active.extra p{font-size:min(calc(var(--u)*6.1),17.5cqh)}
  .verse.active[data-i="1"] p{font-size:min(calc(var(--u)*7.3),20.6cqh)}
 }
-@keyframes lyric{from{opacity:.6;transform:scale(.93)}}
+
 #jump{position:absolute;left:50%;transform:translate(-50%,-50%);width:88px;height:44px;top:40%;border-radius:40px;pointer-events:none}
 #jump:focus-visible{background:#501e30}
 #jump:focus-visible:after{content:"Перейти";font:14px Notes}
@@ -112,7 +113,7 @@ h1 i,#finish i{display:block;color:var(--pink);font-size:1.09em;letter-spacing:-
 <div id="rain" aria-hidden="true"></div>
 <section id="start" class="scene show">
 <div id="hello">
-<svg class="sketch" viewBox="0 0 56 58" aria-hidden="true"><path d="M15 55C32 38 58 13 48 5C40-2 29 13 25 24C20 3 3 4 6 19C8 29 18 41 23 49"/></svg>
+<svg class="sketch" viewBox="0 0 56 58" aria-hidden="true"><path pathLength="210" d="M15 55C32 38 58 13 48 5C40-2 29 13 25 24C20 3 3 4 6 19C8 29 18 41 23 49"/></svg>
 <h1>Привет,<i>Сымбат!</i></h1>
 <p class="question">Хочешь узнать<br>причину моей<br>любви к тебе?</p>
 <div id="slot"><button id="yes"><span>Да</span><svg viewBox="0 0 26 25" aria-hidden="true"><path d="M13 23C9 16 0 11 2 5C4 0 11 1 13 8C16-2 26 1 24 8Q23 13 13 23Z"/></svg></button></div>
@@ -1195,6 +1196,13 @@ function rain(more=false){
  });
 }
 rain();
+function introHeart(){
+ if(document.hidden)return;
+ document.removeEventListener('visibilitychange',introHeart);
+ requestAnimationFrame(()=>$('hello').classList.add('ready'));
+}
+if(document.hidden)document.addEventListener('visibilitychange',introHeart);
+else introHeart();
 function scene(id){
  mode=id;
  for(const el of document.querySelectorAll('.scene')){
@@ -1282,7 +1290,18 @@ function build(){
  lyrics.append(wrap);
  range.max=words.length;
 }
+// Во время инерционной прокрутки Safari не меняем шрифт и слои текста.
+let settleTimer=0;
+function centered(){
+ return step ? Math.max(0,Math.min(words.length,Math.round(lyrics.scrollTop/step))) : current;
+}
+function settle(){
+ clearTimeout(settleTimer);
+ if(mode!=='book'||!step)return;
+ update(centered());
+}
 function measure(){
+ clearTimeout(settleTimer);
  const a=lyrics.children;
  if(!a.length)return;
  step=(a[words.length].getBoundingClientRect().top-a[0].getBoundingClientRect().top)/words.length;
@@ -1302,6 +1321,7 @@ function openBook(){
 }
 function last(){
  if(current!==words.length||mode!=='book')return;
+ clearTimeout(settleTimer);
  vinyl.classList.remove('on');
  if(gain){gain.gain.setValueAtTime(volume,ctx.currentTime);gain.gain.linearRampToValueAtTime(0,ctx.currentTime+1.1)}
  scene('finish');rain(true);
@@ -1316,14 +1336,23 @@ function update(i){
  clearTimeout(timer);
  if(i===words.length)timer=setTimeout(last,950);
 }
-lyrics.onscroll=()=>{
+lyrics.addEventListener('scroll',()=>{
  if(mode!=='book'||!step)return;
- update(Math.min(words.length,Math.max(0,Math.round(lyrics.scrollTop/step))));
-};
+ $('hint').classList.remove('lit');
+ clearTimeout(settleTimer);
+ settleTimer=setTimeout(settle,140);
+},{passive:true});
+lyrics.addEventListener('scrollend',settle);
 function goto(i,smooth=true){
  i=Math.max(0,Math.min(words.length,i));
- lyrics.scrollTo({top:i*step,behavior:smooth&&!gentle.matches?'smooth':'instant'});
- if(!smooth||gentle.matches)update(i);
+ clearTimeout(settleTimer);
+ if(!smooth||gentle.matches){
+  lyrics.scrollTop=i*step;
+  update(i);
+ }else{
+  lyrics.scrollTo({top:i*step,behavior:'smooth'});
+  settleTimer=setTimeout(settle,160);
+ }
 }
 function pick(){
  if(current>=words.length)return;
@@ -1338,7 +1367,7 @@ lyrics.onclick=e=>{
  const v=e.target.closest('.verse');if(!v)return;
  const i=Number(v.dataset.i);
  if(i===words.length){update(i);last();return}
- if(i!==current)goto(i);
+ if(i!==current||centered()!==current)goto(i);
  else if(e.clientY<=v.querySelector('strong').getBoundingClientRect().bottom+8)pick();
  else goto(i+1);
 };
@@ -1354,7 +1383,8 @@ $('again').onclick=()=>{
 window.addEventListener('keydown',e=>{
  if(mode!=='book')return;
  if(!popup.hidden){if(e.key==='Escape')dismiss();else if(e.key==='Enter'&&e.target===range)$('go').click();return}
- const dest={ArrowDown:current+1,ArrowUp:current-1,Home:0,End:words.length-1,PageDown:current+10,PageUp:current-10};
+ const n=centered();
+ const dest={ArrowDown:n+1,ArrowUp:n-1,Home:0,End:words.length-1,PageDown:n+10,PageUp:n-10};
  if(Object.hasOwn(dest,e.key)){e.preventDefault();goto(dest[e.key],Math.abs(current-dest[e.key])<5)}
 });
 window.addEventListener('resize',()=>{if(mode==='start'&&attempts)move();if(mode==='book')measure()});
